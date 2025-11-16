@@ -13,9 +13,17 @@ Launch the script and enter the git username and email in the interactive prompt
 
     sh setup.sh
 
-### Third party tools
+### Tools and requirements
 
+* git
 * [diff-so-fancy](https://github.com/so-fancy/diff-so-fancy) - Better CLI diffs.
-* [vim-code-dark](https://github.com/tomasiser/vim-code-dark) - vscode color scheme for VIM.
+* nvim
+* zoxide - cd replacement
+* eza - ls replacement
+* ripgrep - grep replacement
+* fzf - fuzzy finder
+* fs - find replacement
+* bat - cat replacement
+* llm  - simonow/llm llm cli interface
 
 

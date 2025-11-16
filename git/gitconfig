@@ -20,7 +20,7 @@
 [commit]
     template = ~/.others/commit-template.txt
 [core]
-    editor = vim
+    editor = nvim
     excludesfile = ~/.others/.gitignore
     pager = "diff-so-fancy | less --tabs=4 -RFX"
     hooksPath = ~/.others/githooks

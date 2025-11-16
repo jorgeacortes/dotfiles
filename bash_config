@@ -6,29 +6,25 @@ parse_git_branch() {
      git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/ (\1)/'
 }
 
-PS1="\[\e[1m\e[48;5;26m\e[97m\]\A \u@\h \[\e[0m" #  H:min with username@host and arrow with blue background
-PS1+="\e[1m\e[92m\]\w\[\e[0m" #                     Working directory in green
-PS1+="\e[93m\]\$(parse_git_branch)\[\e[0m\]" #      Git branch in yellow
-PS1+=" \n" #                                        New line
-PS1+="\[\e[1m\e[92m\]$ \[\e[0m" #                   Green arrow
+# New prompt: [hora:min:sec] user@host working directory (git) $
+# Colors: time light gray, user@host bright blue, dir green, git yellow, $ blue
+PS1="\[\e[38;5;250m\][\t]\[\e[0m\] " #                    Timestamp in light gray
+PS1+="\[\e[38;5;39m\]\u@\h\[\e[0m\] " #                   User@host in bright blue
+PS1+="\[\e[92m\]\w\[\e[0m\]" #                           Working directory in green
+PS1+="\[\e[93m\]\$(parse_git_branch)\[\e[0m\]" #          Git branch in yellow
+PS1+=" \[\e[38;5;39m\]$\[\e[0m\] " #                      $ in blue
 export PS1
 
-PS2="\[\e[1m\e[92m\]$ \[\e[0m" #                   Green arrow
+PS2="\[\e[38;5;39m\]> \[\e[0m\]"
 export PS2
 
 #--------------------------
 #  General aliases        |
 #--------------------------
-alias ls='ls --color=auto'
-alias py='python3'
 
-# alias ll='exa -la --git'
-# alias la='exa -la'
-# alias l='exa'
-exatree(){
-exa -T --level="$1" ${2+"$2"}
-}
-alias lt=exatree
+alias v=nvim
+alias nv=nvim
+alias vim=nvim
 
 #--------------------------
 #  Navigation aliases     |
@@ -38,9 +34,27 @@ alias ...='cd ../..'
 alias ....='cd ../../..'
 alias .....='cd ../../../..'
 
+eval "$(zoxide init bash)"
+alias cd="zd"
+zd() {
+  if [ $# -eq 0 ]; then
+    builtin cd ~ && return
+  elif [ -d "$1" ]; then
+    builtin cd "$1"
+  else
+    z "$@" && printf "\U000F17A9 " && pwd || echo "Error: Directory not found"
+  fi
+}
+
+# ls aliases using eza
+alias ls='eza -lh --group-directories-first --icons=auto'
+alias ll=ls
+alias lsa='ls -a'
+alias lt='eza --tree --level=2 --long --icons --git'
+alias lta='lt -a'
+
 alias bin='cd ~/bin'
 alias others='cd ~/.others'
-alias www='cd /var/www'
 
 #--------------------------
 #  Git related aliases    |
@@ -51,34 +65,75 @@ alias gss='git submodule foreach git status'
 alias ga='git add -A && git commit'
 alias gf='git fetch --all && git submodule foreach git fetch --all'
 alias gp='git pull --all'
-alias fetch='git fetch'
+# alias fetch='git fetch'
 alias push='git push'
 alias pull='git pull'
 alias diff='git diff'
-alias log='git log'
+# alias log='git log'
+
+gitw() {
+    git add -A && git commit -m "$*" && git push origin
+}
 
 ghclone() {
   git clone "git@github.com:$1.git"
 }
 
 #--------------------------
-#  Local aliases  	      |
+#  Tools config           |
 #--------------------------
-# Intended for creating machine-dependent aliases for navigation
 
-# include .bash_local if it exists
-if [ -f $HOME/.bash_local ]; then
-    . $HOME/.bash_local
-fi
+# Compression
+compress() { tar -czf "${1%/}.tar.gz" "${1%/}"; }
+alias decompress="tar -xzf"
+
+# bat as cat for syntax highlighting
+alias cat='bat -P --color=always'
+alias less='bat --paging=auto --color=always'
+alias batmd='bat -l markdown'
+
+# fd
+alias fdf='fd --type f'  # Fast way to find files
+alias fdd='fd --type d'  # Fast way to find directories
+alias fdall='fd'         # Default fd usage
+
+# ripgrep
+alias rg='rg --color=always' # Always use color
+alias rgf='rg -i'            # Case-insensitive search
+alias rgl='rg --line-number' # Show line numbers
+
+# fzf - fuzzy finder
+[[ -f ~/.fzf.bash ]] && source ~/.fzf.bash
+alias ff="fzf --preview 'bat --style=numbers --color=always {}'"
+
+#--------------------------
+#  LLM config             |
+#--------------------------
+
+export LLM_MODEL=openrouter/google/gemini-2.5-flash-lite
+
+llma() {
+    llm -m openrouter/google/gemini-2.5-flash-lite \
+    "$*" \
+    | batmd
+}
+
+alias llm-c="llm chat -c" # continue last chat
+
+llmc() {
+    llm -m openrouter/google/gemini-2.5-flash-lite \
+    "$*" \
+    --system "You're a cli helper. Respond only with commands prepending a $. One command per line."
+}
 
 #--------------------------
 #  Other config           |
 #--------------------------
 
 # Global variables
-export EDITOR=vim
+export EDITOR=nvim
 export PATH="$HOME/bin:$HOME/.cargo/bin:$PATH:$HOME/.others"
+export PATH=$PATH:$(go env GOPATH)/bin
 export GITHOOKS_PATH="$HOME/.others/githooks"
 
-# z.lua script run
-# eval "$(lua ~/bin/z.lua --init bash)"
+# ------------------------------------------------------------

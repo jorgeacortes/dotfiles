@@ -6,59 +6,54 @@ echo "Configuring environment"
 INSTALL_FOLDER=${HOME}/.others
 
 echo "Copying .bash_config"
-cp -bf bash_config ${HOME}/.bash_config
+cp -f bash_config ${HOME}/.bash_config
 
 echo "Copying .bash_local"
 # We won't replace bash_local since default one is empty
 if [ -f ${HOME}/.bash_local ]; then
-    echo ".bash_local already present. Not replacing."
+  echo ".bash_local already present. Not replacing."
 else
-    cp bash_local ${HOME}/.bash_local
+  cp bash_local ${HOME}/.bash_local
 fi
+
+echo "Copying .bash_profile"
+cp -f bash_profile ${HOME}/.bash_profile
 
 # VIM configuration
-echo "Configuring vim"
-cp -bf vimrc ${HOME}/.vimrc
-
-echo "Installing vscode color palette for vim"
-if [ -f ${HOME}/.vim/colors ]; then
-    echo "${HOME}/.vim/colors already exists."
-else
-    mkdir -p ${HOME}/.vim/colors
-fi
-curl -O https://raw.githubusercontent.com/tomasiser/vim-code-dark/master/colors/codedark.vim
-cp -f codedark.vim ${HOME}/.vim/colors/codedark.vim
+# -- Commented out, now using default lazyvim
+# TODO: Install vim / lazyvim
+echo "Install lazyvim yourself"
 
 # Custom path folder
 echo "Creating custom folder for adding custom items to PATH ${INSTALL_FOLDER}"
 if [ -f ${INSTALL_FOLDER} ]; then
-    echo "${INSTALL_FOLDER} already exists."
+  echo "${INSTALL_FOLDER} already exists."
 else
-	mkdir ${INSTALL_FOLDER}
+  mkdir ${INSTALL_FOLDER}
 fi
 
 # Git configuration
 GITHOOKS_FOLDER=${INSTALL_FOLDER}/githooks
 echo "Creating githooks folder at ${GITHOOKS_FOLDER}"
 if [ -f ${GITHOOKS_FOLDER} ]; then
-    echo "${GITHOOKS_FOLDER} already exists."
+  echo "${GITHOOKS_FOLDER} already exists."
 else
-	mkdir ${GITHOOKS_FOLDER}
+  mkdir ${GITHOOKS_FOLDER}
 fi
 
 echo "Copying global git hooks"
-cp -bf git/pre-push ${GITHOOKS_FOLDER}
-cp -bf git/pre-commit ${GITHOOKS_FOLDER}
-cp -bf git/common.sh ${GITHOOKS_FOLDER}
+cp -f git/pre-push ${GITHOOKS_FOLDER}
+cp -f git/pre-commit ${GITHOOKS_FOLDER}
+cp -f git/common.sh ${GITHOOKS_FOLDER}
 chmod +x ${GITHOOKS_FOLDER}/pre-push
 chmod +x ${GITHOOKS_FOLDER}/pre-commit
 chmod +x ${GITHOOKS_FOLDER}/common.sh
 
 echo "Configuring git: .gitconfig, global .gitignore and commit-template"
-cp -bf git/commit-template.txt ${INSTALL_FOLDER}
-cp -bf git/gitconfig ${HOME}/.gitconfig
+cp -f git/commit-template.txt ${INSTALL_FOLDER}
+cp -f git/gitconfig ${HOME}/.gitconfig
 # Empty for now
-cp -bf git/gitignore ${INSTALL_FOLDER}/.gitignore
+cp -f git/gitignore ${INSTALL_FOLDER}/.gitignore
 
 echo "Installing diff-so-fancy for improving diffs"
 curl -O https://raw.githubusercontent.com/so-fancy/diff-so-fancy/master/third_party/build_fatpack/diff-so-fancy
@@ -82,10 +77,11 @@ echo "Including .bash_config at the end of .bashrc for non invasive configuratio
 echo "
 if [ -f ${HOME}/.bash_config ]; then
     . ${HOME}/.bash_config
-fi" >> ${HOME}/.bashrc
+fi" >>${HOME}/.bashrc
 
 # Log
 echo "Saving installation_log.txt"
 HASH=$(git rev-parse HEAD)
-echo $HASH >> installation_log.txt
+TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
+echo "[$TIMESTAMP] $HASH" >>installation_log.txt
 echo "Configuration done, configuration commit hash: $HASH"
