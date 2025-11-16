@@ -56,8 +56,8 @@ cp -f git/gitconfig ${HOME}/.gitconfig
 cp -f git/gitignore ${INSTALL_FOLDER}/.gitignore
 
 echo "Installing diff-so-fancy for improving diffs"
-curl -O https://raw.githubusercontent.com/so-fancy/diff-so-fancy/master/third_party/build_fatpack/diff-so-fancy
-cp -f diff-so-fancy ${INSTALL_FOLDER}/diff-so-fancy
+# Download directly to install folder to avoid permission issues
+curl -o ${INSTALL_FOLDER}/diff-so-fancy https://raw.githubusercontent.com/so-fancy/diff-so-fancy/master/third_party/build_fatpack/diff-so-fancy
 chmod +x ${INSTALL_FOLDER}/diff-so-fancy
 
 echo "Enter your git user:"
@@ -81,7 +81,21 @@ fi" >>${HOME}/.bashrc
 
 # Log
 echo "Saving installation_log.txt"
-HASH=$(git rev-parse HEAD)
+# Handle git ownership issues in Docker/container environments
+if git rev-parse --git-dir >/dev/null 2>&1; then
+    # Add current directory as safe if we're in a git repo (for Docker volumes)
+    if [ -d .git ]; then
+        git config --global --add safe.directory "$(pwd)" 2>/dev/null || true
+    fi
+    HASH=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
+else
+    HASH="unknown"
+fi
 TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
-echo "[$TIMESTAMP] $HASH" >>installation_log.txt
+# Only write log if we have write permissions to current directory
+if [ -w . ] 2>/dev/null; then
+    echo "[$TIMESTAMP] $HASH" >>installation_log.txt
+else
+    echo "Skipping installation_log.txt (no write permission in current directory)"
+fi
 echo "Configuration done, configuration commit hash: $HASH"

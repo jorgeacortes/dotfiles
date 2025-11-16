@@ -87,6 +87,11 @@ ghclone() {
 compress() { tar -czf "${1%/}.tar.gz" "${1%/}"; }
 alias decompress="tar -xzf"
 
+# Container tools - alias docker to podman if podman is available
+if command -v podman >/dev/null 2>&1; then
+    alias docker=podman
+fi
+
 # bat as cat for syntax highlighting
 alias cat='bat -P --color=always'
 alias less='bat --paging=auto --color=always'
