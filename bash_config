@@ -2,20 +2,85 @@
 #  Prompt config          |
 #--------------------------
 
-parse_git_branch() {
-     git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/ (\1)/'
+# Git icon character support
+# Git icon is enabled for specific terminal programs that are known to support it
+# You can override this by setting GIT_ICON_ENABLED in your environment:
+#   export GIT_ICON_ENABLED=1  # Always use the icon
+#   export GIT_ICON_ENABLED=0  # Never use the icon
+
+# List of terminal programs that support the git icon
+TERMINALS_WITH_ICON_SUPPORT=("ghostty")
+
+# Check if current terminal supports git icon
+terminal_supports_icon() {
+    if [[ -n "$TERM_PROGRAM" ]]; then
+        for term in "${TERMINALS_WITH_ICON_SUPPORT[@]}"; do
+            if [[ "$TERM_PROGRAM" == "$term" ]]; then
+                return 0
+            fi
+        done
+    fi
+    return 1
 }
 
+# Set git icon based on terminal or user preference
+if [[ -n "$GIT_ICON_ENABLED" ]]; then
+    # User explicitly set preference
+    if [[ "$GIT_ICON_ENABLED" == "1" ]]; then
+        GIT_ICON=" "
+    else
+        GIT_ICON=""
+    fi
+elif terminal_supports_icon; then
+    # Terminal is known to support icons
+    GIT_ICON=" "
+else
+    # Terminal not in supported list
+    GIT_ICON=""
+fi
+
+parse_git_branch() {
+     local branch=$(git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/\1/')
+     if [[ -n "$branch" ]]; then
+         echo "${branch}"
+     fi
+}
+
+parse_git_dirty() {
+     if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
+         if terminal_supports_icon; then
+             echo " "
+         else
+             echo " *"
+         fi
+     fi
+}
+
+parse_exit_status() {
+     if [[ -n "$EXIT_STATUS" && "$EXIT_STATUS" -ne 0 ]]; then
+         if terminal_supports_icon; then
+             echo " "
+         else
+             echo " x"
+         fi
+     fi
+}
+
+# Capture exit status before prompt is displayed
+PROMPT_COMMAND='EXIT_STATUS=$?'
+export PROMPT_COMMAND
+
 # New prompt: [hora:min:sec] user@host working directory (git) $
-# Colors: time light gray, user@host bright blue, dir green, git yellow, $ blue
-PS1="\[\e[38;5;250m\][\t]\[\e[0m\] " #                    Timestamp in light gray
-PS1+="\[\e[38;5;39m\]\u@\h\[\e[0m\] " #                   User@host in bright blue
-PS1+="\[\e[92m\]\w\[\e[0m\]" #                           Working directory in green
-PS1+="\[\e[93m\]\$(parse_git_branch)\[\e[0m\]" #          Git branch in yellow
-PS1+=" \[\e[38;5;39m\]$\[\e[0m\] " #                      $ in blue
+# Colors: time light gray, user light blue, @host light blue, dir bright blue, git cyan-green, dirty red, $ orange
+PS1="\[\e[38;5;247m\][\t]\[\e[0m\] " #                    Timestamp in light gray
+PS1+="\[\e[38;5;153m\]\u\[\e[0m\]\[\e[38;5;153m\]@\h\[\e[0m\] " #                   User in light blue, @host in light blue
+PS1+="\[\e[38;5;39m\]\w\[\e[0m\]" #                           Working directory in bright blue
+PS1+="\$([ -n \"\$(parse_git_branch)\" ] && echo \" \[\e[38;5;50m\]${GIT_ICON}(\$(parse_git_branch))\[\e[0m\]\[\e[93m\]\$(parse_git_dirty)\[\e[0m\]\")" # Git branch in cyan-green, dirty indicator in red
+PS1+="\[\e[31m\]\$(parse_exit_status)\[\e[0m\]" #              Red failure indicator (icon or "f") if last command failed
+PS1+="\n\[\e[38;5;208m\]$\[\e[0m\] " #                      $ in orange (with newline before)
 export PS1
 
-PS2="\[\e[38;5;39m\]> \[\e[0m\]"
+PS2="\[\e[38;5;208m\]> \[\e[0m\]"
 export PS2
 
 #--------------------------
