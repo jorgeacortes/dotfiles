@@ -1,4 +1,5 @@
 #!/bin/bash
+# jorgeacortes/dotfiles
 # Basic bash profile for macOS
 # This file is sourced for login shells
 
@@ -7,16 +8,6 @@ export PATH="/opt/homebrew/bin:$PATH"
 # Source .bashrc if it exists (for non-login interactive shells compatibility)
 if [ -f ~/.bashrc ]; then
     source ~/.bashrc
-fi
-
-# Source .bash_config if it exists (your custom configuration)
-if [ -f ~/.bash_config ]; then
-    source ~/.bash_config
-fi
-
-# Source .bash_local if it exists (your custom configuration)
-if [ -f ~/.bash_local ]; then
-    source ~/.bash_local
 fi
 
 # Basic shell options

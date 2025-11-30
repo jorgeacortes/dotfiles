@@ -1,3 +1,4 @@
+# jorgeacortes/dotfiles
 # Git config
 # A git config with aliases for making git easier to use
 #
@@ -9,8 +10,8 @@
 
 [user]
     # Global user. By default not set. Can be overriden in includeIf section
-    name = ""
-    email = not-set@users.noreply.github.com 
+	email = not-set@users.noreply.github.com
+	name = ""
 [credential]
     # Remember login credentials (in seconds)
     helper = cache --timeout=3000
@@ -22,8 +23,18 @@
 [core]
     editor = nvim
     excludesfile = ~/.others/.gitignore
-    pager = "diff-so-fancy | less --tabs=4 -RFX"
+    # pager = "diff-so-fancy | less --tabs=4 -RFX"
+    pager = delta
     hooksPath = ~/.others/githooks
+[interactive]
+    diffFilter = delta --color-only
+[delta]
+    navigate = true
+    dark = true
+    syntax-theme = Visual Studio Dark+
+    hyperlinks = true
+[merge]
+    conflictStyle = zdiff3
 [color]
     ui = auto
     [color "branch"]
@@ -77,7 +88,11 @@
 
     # Git diff using less
     diff-std = diff
-    
+    # side-by-side diff
+    diffs = !git diff --color-moved=plain "$@"| delta --side-by-side
+    # side-by-side diff between HEAD and previous commit
+    diffcs = !git diff HEAD^ HEAD --color-moved=plain "$@"| delta --side-by-side
+
     # Show tags for current commit
     wtag = describe --tags
     

@@ -1,3 +1,6 @@
+#!/bin/bash
+# jorgeacortes/dotfiles
+
 #--------------------------
 #  Prompt config          |
 #--------------------------
@@ -268,4 +271,10 @@ export PATH="$HOME/bin:$HOME/.cargo/bin:$PATH:$HOME/.others"
 export PATH=$PATH:$(go env GOPATH)/bin
 export GITHOOKS_PATH="$HOME/.others/githooks"
 
+# ------------------------------------------------------------
+
+# Source .bash_local if it exists (your local configuration)
+if [ -f ~/.bash_local ]; then
+    source ~/.bash_local
+fi
 # ------------------------------------------------------------
