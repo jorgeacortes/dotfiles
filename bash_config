@@ -56,14 +56,23 @@ parse_git_dirty() {
      fi
 }
 
-parse_exit_status() {
-     if [[ -n "$EXIT_STATUS" && "$EXIT_STATUS" -ne 0 ]]; then
-         if terminal_supports_icon; then
-             echo " "
-         else
-             echo " x"
-         fi
-     fi
+parse_prompt_first_char() {
+    # Returns either the red failure indicator or a gray arrow
+    if [[ -n "$EXIT_STATUS" && "$EXIT_STATUS" -ne 0 ]]; then
+        # Show red failure indicator
+        if terminal_supports_icon; then
+            printf "\033[31m\033[0m "
+        else
+            printf "\033[31mx\033[0m "
+        fi
+    else
+        # Show gray arrow (same color as time)
+        if terminal_supports_icon; then
+            printf "\033[38;5;247m➜\033[0m "
+        else
+            printf "\033[38;5;247mߋ\033[0m "
+        fi
+    fi
 }
 
 # Capture exit status before prompt is displayed
@@ -72,11 +81,12 @@ export PROMPT_COMMAND
 
 # New prompt: [hora:min:sec] user@host working directory (git) $
 # Colors: time light gray, user light blue, @host light blue, dir bright blue, git cyan-green, dirty red, $ orange
-PS1="\[\e[38;5;247m\][\t]\[\e[0m\] " #                    Timestamp in light gray
+# First character: red failure indicator if last command failed, else gray arrow
+PS1="\[\$(parse_prompt_first_char)\]" #                        First char: failure indicator (red) or arrow (gray)
+PS1+="\[\e[38;5;247m\][\t]\[\e[0m\] " #                    Timestamp in light gray
 PS1+="\[\e[38;5;153m\]\u\[\e[0m\]\[\e[38;5;153m\]@\h\[\e[0m\] " #                   User in light blue, @host in light blue
 PS1+="\[\e[38;5;39m\]\w\[\e[0m\]" #                           Working directory in bright blue
 PS1+="\$([ -n \"\$(parse_git_branch)\" ] && echo \" \[\e[38;5;50m\]${GIT_ICON}(\$(parse_git_branch))\[\e[0m\]\[\e[93m\]\$(parse_git_dirty)\[\e[0m\]\")" # Git branch in cyan-green, dirty indicator in red
-PS1+="\[\e[31m\]\$(parse_exit_status)\[\e[0m\]" #              Red failure indicator (icon or "f") if last command failed
 PS1+="\n\[\e[38;5;208m\]$\[\e[0m\] " #                      $ in orange (with newline before)
 export PS1
 
