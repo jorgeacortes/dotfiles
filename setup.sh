@@ -32,6 +32,9 @@ else
   mkdir ${INSTALL_FOLDER}
 fi
 
+echo "Copying bash-scripts to ${INSTALL_FOLDER}/bash-scripts"
+cp -r bash-scripts ${INSTALL_FOLDER}/
+
 # Git configuration
 GITHOOKS_FOLDER=${INSTALL_FOLDER}/githooks
 echo "Creating githooks folder at ${GITHOOKS_FOLDER}"

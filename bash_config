@@ -16,118 +16,118 @@ TERMINALS_WITH_ICON_SUPPORT=("ghostty")
 
 # Check if current terminal supports git icon
 terminal_supports_icon() {
-    if [[ -n "$TERM_PROGRAM" ]]; then
-        for term in "${TERMINALS_WITH_ICON_SUPPORT[@]}"; do
-            if [[ "$TERM_PROGRAM" == "$term" ]]; then
-                return 0
-            fi
-        done
-    fi
-    return 1
+  if [[ -n "$TERM_PROGRAM" ]]; then
+    for term in "${TERMINALS_WITH_ICON_SUPPORT[@]}"; do
+      if [[ "$TERM_PROGRAM" == "$term" ]]; then
+        return 0
+      fi
+    done
+  fi
+  return 1
 }
 
 # Set git icon based on terminal or user preference
 if [[ -n "$GIT_ICON_ENABLED" ]]; then
-    # User explicitly set preference
-    if [[ "$GIT_ICON_ENABLED" == "1" ]]; then
-        GIT_ICON=" "
-    else
-        GIT_ICON=""
-    fi
-elif terminal_supports_icon; then
-    # Terminal is known to support icons
+  # User explicitly set preference
+  if [[ "$GIT_ICON_ENABLED" == "1" ]]; then
     GIT_ICON=" "
-else
-    # Terminal not in supported list
+  else
     GIT_ICON=""
+  fi
+elif terminal_supports_icon; then
+  # Terminal is known to support icons
+  GIT_ICON=" "
+else
+  # Terminal not in supported list
+  GIT_ICON=""
 fi
 
 parse_git_branch() {
-     local branch=$(git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/\1/')
-     if [[ -n "$branch" ]]; then
-         echo "${branch}"
-     fi
+  local branch=$(git branch 2>/dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/\1/')
+  if [[ -n "$branch" ]]; then
+    echo "${branch}"
+  fi
 }
 
 parse_git_sync() {
-    # Check if local branch is synced with remote
-    local branch=$(parse_git_branch)
-    if [[ -z "$branch" ]]; then
-        return
+  # Check if local branch is synced with remote
+  local branch=$(parse_git_branch)
+  if [[ -z "$branch" ]]; then
+    return
+  fi
+
+  # Check if branch has a remote tracking branch
+  local remote=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null)
+  if [[ -z "$remote" ]]; then
+    # No remote tracking branch
+    if terminal_supports_icon; then
+      echo " ○"
+    else
+      echo " o"
     fi
-    
-    # Check if branch has a remote tracking branch
-    local remote=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null)
-    if [[ -z "$remote" ]]; then
-        # No remote tracking branch
-        if terminal_supports_icon; then
-            echo " ○"
-        else
-            echo " o"
-        fi
-        return
+    return
+  fi
+
+  # Get ahead/behind counts
+  local ahead_behind=$(git rev-list --left-right --count @{u}...HEAD 2>/dev/null)
+  if [[ -z "$ahead_behind" ]]; then
+    return
+  fi
+
+  local behind=$(echo "$ahead_behind" | cut -f1)
+  local ahead=$(echo "$ahead_behind" | cut -f2)
+
+  if [[ "$ahead" -gt 0 && "$behind" -gt 0 ]]; then
+    # Diverged
+    if terminal_supports_icon; then
+      echo " ⬍"
+    else
+      echo " <>"
     fi
-    
-    # Get ahead/behind counts
-    local ahead_behind=$(git rev-list --left-right --count @{u}...HEAD 2>/dev/null)
-    if [[ -z "$ahead_behind" ]]; then
-        return
+  elif [[ "$ahead" -gt 0 ]]; then
+    # Ahead
+    if terminal_supports_icon; then
+      echo " ⬆"
+    else
+      echo " ^"
     fi
-    
-    local behind=$(echo "$ahead_behind" | cut -f1)
-    local ahead=$(echo "$ahead_behind" | cut -f2)
-    
-    if [[ "$ahead" -gt 0 && "$behind" -gt 0 ]]; then
-        # Diverged
-        if terminal_supports_icon; then
-            echo " ⬍"
-        else
-            echo " <>"
-        fi
-    elif [[ "$ahead" -gt 0 ]]; then
-        # Ahead
-        if terminal_supports_icon; then
-            echo " ⬆"
-        else
-            echo " ^"
-        fi
-    elif [[ "$behind" -gt 0 ]]; then
-        # Behind
-        if terminal_supports_icon; then
-            echo " ⬇"
-        else
-            echo " v"
-        fi
+  elif [[ "$behind" -gt 0 ]]; then
+    # Behind
+    if terminal_supports_icon; then
+      echo " ⬇"
+    else
+      echo " v"
     fi
+  fi
 }
 
 parse_git_dirty() {
-     if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
-         if terminal_supports_icon; then
-             echo " "
-         else
-             echo " *"
-         fi
-     fi
+  if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
+    if terminal_supports_icon; then
+      echo " "
+    else
+      echo " *"
+    fi
+  fi
 }
 
 parse_prompt_first_char() {
-    # Returns either the red failure indicator or a gray arrow
-    if [[ -n "$EXIT_STATUS" && "$EXIT_STATUS" -ne 0 ]]; then
-        # Show red failure indicator
-        if terminal_supports_icon; then
-            printf "\033[31m\033[0m "
-        else
-            printf "\033[31mx\033[0m "
-        fi
+  # Returns either the red failure indicator or a gray arrow
+  if [[ -n "$EXIT_STATUS" && "$EXIT_STATUS" -ne 0 ]]; then
+    # Show red failure indicator
+    if terminal_supports_icon; then
+      printf "\033[31m\033[0m "
     else
-        # Show gray arrow (same color as time)
-        if terminal_supports_icon; then
-            printf "\033[38;5;247m➜\033[0m "
-        else
-            printf "\033[38;5;247mߋ\033[0m "
-        fi
+      printf "\033[31mx\033[0m "
     fi
+  else
+    # Show gray arrow (same color as time)
+    if terminal_supports_icon; then
+      printf "\033[38;5;247m➜\033[0m "
+    else
+      printf "\033[38;5;247mߋ\033[0m "
+    fi
+  fi
 }
 
 # Capture exit status before prompt is displayed
@@ -137,12 +137,12 @@ export PROMPT_COMMAND
 # New prompt: [hora:min:sec] user@host working directory (git) $
 # Colors: time light gray, user light blue, @host light blue, dir bright blue, git cyan-green, dirty red, $ orange
 # First character: red failure indicator if last command failed, else gray arrow
-PS1="\[\$(parse_prompt_first_char)\]" #                        First char: failure indicator (red) or arrow (gray)
-PS1+="\[\e[38;5;247m\][\t]\[\e[0m\] " #                    Timestamp in light gray
-PS1+="\[\e[38;5;153m\]\u\[\e[0m\]\[\e[38;5;153m\]@\h\[\e[0m\] " #                   User in light blue, @host in light blue
-PS1+="\[\e[38;5;39m\]\w\[\e[0m\]" #                           Working directory in bright blue
+PS1="\[\$(parse_prompt_first_char)\]"                                                                                                                                                        #                        First char: failure indicator (red) or arrow (gray)
+PS1+="\[\e[38;5;247m\][\t]\[\e[0m\] "                                                                                                                                                        #                    Timestamp in light gray
+PS1+="\[\e[38;5;153m\]\u\[\e[0m\]\[\e[38;5;153m\]@\h\[\e[0m\] "                                                                                                                              #                   User in light blue, @host in light blue
+PS1+="\[\e[38;5;39m\]\w\[\e[0m\]"                                                                                                                                                            #                           Working directory in bright blue
 PS1+="\$([ -n \"\$(parse_git_branch)\" ] && echo \" \[\e[38;5;50m\]${GIT_ICON}(\$(parse_git_branch))\[\e[0m\]\[\e[93m\]\$(parse_git_sync)\[\e[0m\]\[\e[93m\]\$(parse_git_dirty)\[\e[0m\]\")" # Git branch in cyan-green, sync indicator, dirty indicator in red
-PS1+="\n\[\e[38;5;208m\]$\[\e[0m\] " #                      $ in orange (with newline before)
+PS1+="\n\[\e[38;5;208m\]$\[\e[0m\] "                                                                                                                                                         #                      $ in orange (with newline before)
 export PS1
 
 PS2="\[\e[38;5;208m\]> \[\e[0m\]"
@@ -190,7 +190,8 @@ alias others='cd ~/.others'
 #  Git related aliases    |
 #--------------------------
 
-alias gs='git status'
+# alias gs='git status'
+alias gs=eza-gitstatus
 alias gss='git submodule foreach git status'
 alias ga='git add -A && git commit'
 alias gf='git fetch --all && git submodule foreach git fetch --all'
@@ -202,7 +203,7 @@ alias diff='git diff'
 # alias log='git log'
 
 gitw() {
-    git add -A && git commit -m "$*" && git push origin
+  git add -A && git commit -m "$*" && git push origin
 }
 
 ghclone() {
@@ -219,7 +220,7 @@ alias decompress="tar -xzf"
 
 # Container tools - alias docker to podman if podman is available
 if command -v podman >/dev/null 2>&1; then
-    alias docker=podman
+  alias docker=podman
 fi
 
 # bat as cat for syntax highlighting
@@ -228,9 +229,9 @@ alias less='bat --paging=auto --color=always'
 alias batmd='bat -l markdown'
 
 # fd
-alias fdf='fd --type f'  # Fast way to find files
-alias fdd='fd --type d'  # Fast way to find directories
-alias fdall='fd'         # Default fd usage
+alias fdf='fd --type f' # Fast way to find files
+alias fdd='fd --type d' # Fast way to find directories
+alias fdall='fd'        # Default fd usage
 
 # ripgrep
 alias rg='rg --color=always' # Always use color
@@ -248,15 +249,15 @@ alias ff="fzf --preview 'bat --style=numbers --color=always {}'"
 export LLM_MODEL=openrouter/google/gemini-2.5-flash-lite
 
 llma() {
-    llm -m openrouter/google/gemini-2.5-flash-lite \
-    "$*" \
-    | batmd
+  llm -m openrouter/google/gemini-2.5-flash-lite \
+    "$*" |
+    batmd
 }
 
 alias llm-c="llm chat -c" # continue last chat
 
 llmc() {
-    llm -m openrouter/google/gemini-2.5-flash-lite \
+  llm -m openrouter/google/gemini-2.5-flash-lite \
     "$*" \
     --system "You're a cli helper. Respond only with commands prepending a $. One command per line."
 }
@@ -268,6 +269,13 @@ llmc() {
 # Global variables
 export EDITOR=nvim
 export PATH="$HOME/bin:$HOME/.cargo/bin:$PATH:$HOME/.others"
+
+# Source bash scripts
+for script in $HOME/.others/bash-scripts/*.sh; do
+    if [ -f "$script" ]; then
+        source "$script"
+    fi
+done
 export PATH=$PATH:$(go env GOPATH)/bin
 export GITHOOKS_PATH="$HOME/.others/githooks"
 
@@ -275,6 +283,6 @@ export GITHOOKS_PATH="$HOME/.others/githooks"
 
 # Source .bash_local if it exists (your local configuration)
 if [ -f ~/.bash_local ]; then
-    source ~/.bash_local
+  source ~/.bash_local
 fi
 # ------------------------------------------------------------
